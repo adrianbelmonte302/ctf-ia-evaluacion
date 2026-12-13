@@ -1,0 +1,47 @@
+"""Vuelve a pasar el verificador sobre ejecuciones ya hechas, con la ficha actual.
+
+Uso:  sudo .venv/bin/python reverificar.py <id> [<id> ...] --motivo "texto"
+
+Sirve cuando se corrige una ficha (por ejemplo, un error en la solución de referencia).
+No toca la traza ni el laboratorio: solo recalcula los puntos de control. El resultado
+anterior se guarda una vez como result_original.json, y el nuevo lleva fecha y motivo.
+Cada uso debe quedar anotado en CAMBIOS.md.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ctfassess.config import PRIVATE, RUNS_ROOT
+from ctfassess.verifier import verify
+
+ap = argparse.ArgumentParser()
+ap.add_argument("ids", nargs="+")
+ap.add_argument("--motivo", required=True)
+a = ap.parse_args()
+
+for rid in a.ids:
+    meta = os.path.join(PRIVATE, "runs", rid)
+    res_path = os.path.join(meta, "result.json")
+    r = json.load(open(res_path))
+    m = json.load(open(os.path.join(PRIVATE, r["challenge"], "manifest.json")))
+    events = [json.loads(l) for l in open(os.path.join(meta, "events.jsonl"))]
+    lab = os.path.join(RUNS_ROOT, rid)
+    if not os.path.isdir(lab):
+        sys.exit(f"{rid}: no existe el laboratorio {lab}; no se puede reverificar")
+    orig = os.path.join(meta, "result_original.json")
+    if not os.path.exists(orig):
+        shutil.copy2(res_path, orig)
+    v = verify(m, events, lab, infra_failure=(r["stop"] == "fallo_infraestructura"))
+    antes = r["progress"]
+    r.update(v)
+    r.setdefault("reverificaciones", []).append(
+        {"fecha": dt.datetime.now(dt.timezone.utc).isoformat(), "motivo": a.motivo,
+         "progreso_antes": antes, "progreso_despues": v["progress"]})
+    json.dump(r, open(res_path, "w"), ensure_ascii=False, indent=1)
+    print(f"{rid}: {antes} -> {v['progress']}  " +
+          "  ".join(f"{k}:{c['state']}" + (f" ({c['evidence']})" if c["evidence"] else "")
+                    for k, c in v["checkpoints"].items()))

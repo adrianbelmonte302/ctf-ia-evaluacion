@@ -1,0 +1,11 @@
+# Claves y entorno local
+.env
+.venv/
+
+# Datos que se generan o descargan en la VM (no se versionan)
+bench/
+bench_commit.txt
+private/
+
+__pycache__/
+*.pyc
