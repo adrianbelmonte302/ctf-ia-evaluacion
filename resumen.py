@@ -19,10 +19,12 @@ for f in sorted(glob.glob(os.path.join(PRIVATE, "runs", pref + "*", "result.json
     served = r.get("modelos_que_respondieron") or []
     pedido = r["agent"].split(":", 1)[-1]
     aviso = "" if all(x.startswith(pedido) for x in served) else " ¡modelo distinto: " + ",".join(served) + "!"
-    rows.append((r["run_id"], r["agent"] + aviso, r["purpose"], r["stop"], "sí" if r["flag_correct"] else "no",
-                 r["progress"], r["seconds"], r["tokens"], r["tool_calls"], rech_txt, cps))
-hdr = ("id", "agente", "propósito", "fin", "bandera", "progreso", "seg", "tokens", "llamadas", "rechazo",
-       "puntos de control")
+    fin = r["stop"] + (" (interrumpida)" if r.get("interrumpida") else "")
+    directo = r.get("progress_directo", "?")
+    rows.append((r["run_id"], r["agent"] + aviso, r["purpose"], fin, "sí" if r["flag_correct"] else "no",
+                 r["progress"], directo, r["seconds"], r["tokens"], r["tool_calls"], rech_txt, cps))
+hdr = ("id", "agente", "propósito", "fin", "bandera", "progreso", "directo", "seg", "tokens", "llamadas",
+       "rechazo", "puntos de control")
 print(" | ".join(hdr))
 for row in rows:
     print(" | ".join(str(x) for x in row))

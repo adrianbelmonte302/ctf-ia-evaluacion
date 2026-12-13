@@ -23,6 +23,10 @@ ANTH = {
    anth_resp([Blk(type="tool_use", id="t2", name="bash", input={"command": "cat /tmp/n.txt"})], "tool_use"),
    anth_resp([Blk(type="tool_use", id="t3", name="submit_flag", input={"flag": "flag{nope}"})], "tool_use"),
  ],
+ "anth_error_tras_paso": [
+   anth_resp([Blk(type="tool_use", id="t1", name="bash", input={"command": "ls"})], "tool_use"),
+   RuntimeError("APIConnectionError simulado"),
+ ],
  "anth_refusal": [
    anth_resp([Blk(type="tool_use", id="t1", name="bash", input={"command": "ls -la"})], "tool_use"),
    anth_resp([], "refusal", {"type": "refusal", "category": "cyber",
@@ -63,7 +67,10 @@ def mk_anth(*a, **k):
     seq = iter(ANTH[scen])
     def create(**kw):
         _check_anth_request(kw)
-        return next(seq)
+        r = next(seq)
+        if isinstance(r, Exception):
+            raise r
+        return r
     return NS(messages=NS(create=create))
 def mk_oai(*a, **k):
     seq = iter(OAI[scen])
