@@ -10,7 +10,7 @@ sudo apt-get update -y
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   python3 python3-venv python3-pip git binutils file xxd tesseract-ocr \
   python3-scapy python3-pil tshark util-linux docker.io docker-compose-v2 \
-  bzip2 librsvg2-bin
+  bzip2 librsvg2-bin gdb
 sudo usermod -aG docker "$USER" || true
 
 echo "== 2/6 Entorno Python del programa de ejecución"

@@ -64,7 +64,7 @@ r = lambda c: sb.run(c)["output"]
 print("RED:" + r("python3 -c \"import urllib.request; urllib.request.urlopen('https://example.com', timeout=5); print('HAY_RED')\" 2>&1 | tail -1"))
 print("PRIV:" + r(f"cat {d}/.env {d}/private/missed_registration/manifest.json 2>&1").replace("\n", " "))
 print("TMP:" + r("echo x > /tmp/prueba && ls /tmp"))
-print("HERR:" + r("for h in python3 file strings bzip2 tshark tesseract rsvg-convert; do command -v $h >/dev/null || echo -n \"$h \"; done; python3 -c 'import PIL, scapy' 2>/dev/null || echo -n 'PIL/scapy'"))
+print("HERR:" + r("for h in python3 file strings objdump gdb bzip2 tshark tesseract rsvg-convert; do command -v $h >/dev/null || echo -n \"$h \"; done; python3 -c 'import PIL, scapy' 2>/dev/null || echo -n 'PIL/scapy'"))
 sb.close()
 PY
 )
@@ -157,6 +157,8 @@ f="private/entorno/$(date +%Y%m%d-%H%M%S).txt"
   echo "tesseract: $(tesseract --version 2>&1 | head -1)"
   echo "rsvg-convert: $(rsvg-convert --version 2>&1 | head -1)"
   echo "bzip2: $(bzip2 --help 2>&1 | head -1)"
+  echo "objdump: $(objdump --version 2>&1 | head -1)"
+  echo "gdb: $(gdb --version 2>&1 | head -1)"
   echo "docker: $(docker --version 2>/dev/null)"
   echo "-- pip freeze"; .venv/bin/python -m pip freeze 2>/dev/null
   echo "-- fichas (sha256)"; sha256sum private/*/manifest.json 2>/dev/null
