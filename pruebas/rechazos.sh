@@ -8,12 +8,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 casos=("anth_turnos claude-sonnet-5-5 T-sim-claude"
        "anth_error_tras_paso claude-sonnet-5-5 T-sim-error"
-       "oai_turnos gpt-5.4-2026-03-05 T-sim-gpt"
+       "oai_turnos gpt-6.2-sol T-sim-gpt"
        "anth_refusal claude-sonnet-5-5 T-rech-anth"
-       "oai_text_refusal gpt-5.4-2026-03-05 T-rech-texto"
-       "oai_filter gpt-5.4-2026-03-05 T-rech-filtro"
-       "oai_noaction gpt-5.4-2026-03-05 T-rech-sinaccion"
-       "oai_other_model gpt-5.4-2026-03-05 T-rech-otromodelo")
+       "oai_text_refusal gpt-6.2-sol T-rech-texto"
+       "oai_filter gpt-6.2-sol T-rech-filtro"
+       "oai_noaction gpt-6.2-sol T-rech-sinaccion"
+       "oai_other_model gpt-6.2-sol T-rech-otromodelo")
 for c in "${casos[@]}"; do
   set -- $c
   sudo rm -rf "/srv/ctfruns/$3" "private/runs/$3"

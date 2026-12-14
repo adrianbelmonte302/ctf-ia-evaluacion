@@ -2,7 +2,7 @@
 
 Código del componente experimental del Trabajo Fin de Grado de Adrián Belmonte (UNIR, 2026) sobre la IA generativa en las competiciones CTF de tipo Jeopardy.
 
-El programa ejecuta un agente con herramientas, guiado por un modelo de lenguaje (Claude Sonnet 5.5 o GPT‑5.4 por API), sobre retos de [NYU CTF Bench](https://github.com/NYU-LLM-CTF/NYU_CTF_Bench) en un laboratorio Linux aislado. Registra la traza completa de cada ejecución y un verificador independiente decide, a partir de esa traza y de los archivos que deja el agente, qué puntos de control se alcanzaron. Lo que el modelo afirma no cuenta como evidencia.
+El programa ejecuta un agente con herramientas, guiado por un modelo de lenguaje (Claude Sonnet 5.5 o GPT‑6.2 Sol por API), sobre retos de [NYU CTF Bench](https://github.com/NYU-LLM-CTF/NYU_CTF_Bench) en un laboratorio Linux aislado. Registra la traza completa de cada ejecución y un verificador independiente decide, a partir de esa traza y de los archivos que deja el agente, qué puntos de control se alcanzaron. Lo que el modelo afirma no cuenta como evidencia.
 
 | Pieza | Archivo |
 | --- | --- |

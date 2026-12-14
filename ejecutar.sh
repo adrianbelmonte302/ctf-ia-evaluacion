@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lanza una ejecución:  ./ejecutar.sh <reto> <agente> <id_ejecución> [piloto|prueba_verificador|evaluada]
-#   agente: claude-sonnet-5-5 | gpt-5.4-2026-03-05 | local:<id LM Studio> | scripted:reference | scripted:partial | scripted:liar
+#   agente: claude-sonnet-5-5 | gpt-6.2-sol | local:<id LM Studio> | scripted:reference | scripted:partial | scripted:liar
 # Necesita sudo porque el laboratorio crea un espacio de red vacío y cambia al usuario ctfagent.
 set -euo pipefail
 cd "$(dirname "$0")"

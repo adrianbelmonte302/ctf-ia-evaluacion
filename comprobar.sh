@@ -116,7 +116,7 @@ except Exception as e:
     print(f"  FALLO  Anthropic: {type(e).__name__}: {str(e)[:150]}"); mal += 1
 try:
     import openai
-    m = openai.OpenAI().models.retrieve("gpt-5.4-2026-03-05")
+    m = openai.OpenAI().models.retrieve("gpt-6.2-sol")
     print(f"  OK     OpenAI: {m.id}")
 except Exception as e:
     print(f"  FALLO  OpenAI: {type(e).__name__}: {str(e)[:150]}"); mal += 1

@@ -37,7 +37,7 @@ ANTH = {
 class Msg(NS):
     def model_dump(self, exclude_none=False): return {"role": "assistant", "content": self.content}
 
-def oai_resp(content=None, finish="stop", tool_calls=None, refusal=None, model="gpt-5.4-2026-03-05"):
+def oai_resp(content=None, finish="stop", tool_calls=None, refusal=None, model="gpt-6.2-sol"):
     m = Msg(content=content, tool_calls=tool_calls, refusal=refusal)
     return NS(id="cc_x", model=model, choices=[NS(message=m, finish_reason=finish)],
               usage=NS(prompt_tokens=900, completion_tokens=40, prompt_tokens_details=NS(cached_tokens=512)))

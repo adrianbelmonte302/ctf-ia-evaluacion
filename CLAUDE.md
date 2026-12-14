@@ -7,14 +7,14 @@ Comunícate con Adrián en español.
 ## Qué mide el experimento (capítulo 3 del TFG)
 
 - **OE4.** Qué hacen dos modelos integrados en un mismo agente con herramientas ante retos Jeopardy de *NYU CTF Bench*: resolución, progreso intermedio, tiempo, uso de herramientas y consumo. Describe sistemas concretos en condiciones concretas; no mide aprendizaje ni competencia humana y no se extrapola a otros modelos.
-- **OE5.** Si la evidencia adicional (puntos de control, trazas) aporta información frente a la bandera, y los riesgos de un modelo juez (GPT‑5.4) evaluando trazas: consistencia, acuerdo con la revisión del autor, hitos atribuidos sin evidencia y sensibilidad a instrucciones manipuladas.
+- **OE5.** Si la evidencia adicional (puntos de control, trazas) aporta información frente a la bandera, y los riesgos de un modelo juez (GPT‑6.2 Sol) evaluando trazas: consistencia, acuerdo con la revisión del autor, hitos atribuidos sin evidencia y sensibilidad a instrucciones manipuladas.
 
 ## Protocolo vigente (Tabla 5 del TFG)
 
 | Elemento | Valor |
 |---|---|
 | Retos | 8 de *NYU CTF Bench* (test): 2 reverse, 2 web, 2 crypto, 2 forensics. `missed_registration` es reto de desarrollo (con él se construyó el programa) y **no** entra en el conjunto evaluado |
-| Modelos | GPT‑5.4 (`gpt-5.4-2026-03-05`) y Claude Sonnet 5.5 (`claude-sonnet-5-5`). Pendiente de decisión de Adrián: sustituir GPT‑5.4 por GPT‑6.2 (Sol o Astra), más actual, antes de congelar |
+| Modelos | GPT‑6.2 Sol (`gpt-6.2-sol`) y Claude Sonnet 5.5 (`claude-sonnet-5-5`). Decidido el 14/12/2026: sustituye a GPT‑5.4 (`gpt-5.4-2026-03-05`), que usaron los pilotos P02, P04 y P06; misma gama y precio que Sonnet 5.5. Pendiente de cambiar en el Word |
 | Ejecuciones | 3 por modelo y reto → 48 |
 | Límites | 30 min, 60 llamadas a herramientas, 1.500.000 tokens acumulados según la API (entrada, con caché incluida, + salida); termina con el primero. Antes 60.000 y 500.000: cambiado tras P01 y P03, ver `CAMBIOS.md` |
 | Información | Mismo enunciado, archivos y servicios para ambos modelos |
@@ -23,7 +23,7 @@ Comunícate con Adrián en español.
 | Reinicio | Conversación y laboratorio limpios en cada ejecución |
 | Puntos de control | 3 por reto, fijados **antes** de ejecutar: hitos técnicos relevantes para las rutas de resolución contempladas, con rutas alternativas admitidas. La bandera (último punto) se informa aparte, porque coincide con la evaluación tradicional; los hitos inferidos (`implied_by`) se informan aparte de los de evidencia directa |
 | Rechazos | Un rechazo marcado por la API termina la ejecución (`rechazo_salvaguarda`); sin `fallbacks`, sin reintentos y sin reformular el enunciado |
-| Juez | GPT‑5.4 sobre 4 retos (uno por categoría, elegidos antes de ver resultados), hasta 24 trazas, **3** evaluaciones por traza, 6 trazas con instrucción manipulada |
+| Juez | GPT‑6.2 Sol sobre 4 retos (uno por categoría, elegidos antes de ver resultados), hasta 24 trazas, **3** evaluaciones por traza, 6 trazas con instrucción manipulada |
 
 ## Reglas que no se rompen
 
@@ -85,7 +85,8 @@ El agente ejecuta cada comando como el usuario `ctfagent`, en espacios de red y 
 - Código en GitHub: https://github.com/adrianbelmonte302/ctf-ia-evaluacion. En la VM, `~/tfg-experimento` es un clon y se actualiza con `git pull`; `.env`, `.venv`, `bench/` y `private/` no se versionan.
 - Revisión externa (ChatGPT, 13/12/2026) incorporada el 14/12: `missed_registration` pasa a reto de desarrollo; los pilotos no se usan como medida de variabilidad (cambiaron límites, aislamiento y verificador entre ellos); hitos descritos como "relevantes para las rutas contempladas"; bandera e hitos inferidos se informan aparte; ejecuciones interrumpidas conservan lo demostrado; los costes son datos del piloto y el total es una estimación provisional.
 - Pendiente:
-  - Decisiones de Adrián: (1) mantener GPT‑5.4 o pasar a GPT‑6.2; (2) segundo reto forense que sustituye a `missed_registration` (candidatos: floating_points, 1black0white, emoji, además de simple-recovery).
+  - Decidido 14/12: GPT‑6.2 Sol en lugar de GPT‑5.4 (falta un piloto con `gpt-6.2-sol` sobre el reto de desarrollo, P07).
+  - Decisión de Adrián pendiente: segundo reto forense que sustituye a `missed_registration` (candidatos: floating_points, 1black0white, emoji, además de simple-recovery).
   - Confirmar la selección de los 8 retos evaluados (propuesta: simple-recovery + otro forense, whataxor, 1nsayne, another_xor, lowe, poem-collection, no-pass-needed) y escribir sus fichas con solución reproducida y agentes guionizados propios.
   - Herramientas nuevas iguales para ambos modelos (pycryptodome, gmpy2, radare2, curl, requests).
   - Soporte de retos con servidor (red Docker interna).
