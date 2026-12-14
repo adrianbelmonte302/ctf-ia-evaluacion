@@ -74,6 +74,14 @@ claude
 
 Claude Code lee `CLAUDE.md` al arrancar: ahí están el protocolo, las reglas y el estado. Puedes pedirle, por ejemplo: «Lanza el piloto P01 y analiza la traza».
 
+## Antes de cada tanda de ejecuciones
+
+```bash
+./comprobar.sh
+```
+
+No gasta tokens ni muestra las claves. Debe terminar con "Todo correcto". Además, guarda en `private/entorno/` las versiones de todo lo instalado.
+
 ## 5. Actualizar a una versión nueva del paquete
 
 Con el repositorio clonado basta con `git pull`. No toca `.env`, `.venv`, `bench/` ni `private/` (las trazas), que están fuera del control de versiones:
