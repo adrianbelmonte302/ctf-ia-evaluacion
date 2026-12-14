@@ -12,9 +12,13 @@ aviso() { echo "  AVISO  $1"; }
 echo "== Código"
 if git rev-parse --git-dir >/dev/null 2>&1; then
   if git fetch -q origin 2>/dev/null; then
-    [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}' 2>/dev/null)" ] \
-      && pass "al día con GitHub ($(git rev-parse --short HEAD))" \
-      || fail "no coincide con GitHub: haz git pull"
+    if ! git rev-parse '@{u}' >/dev/null 2>&1; then
+      fail "la rama no está enlazada con GitHub: git branch --set-upstream-to=origin/main main"
+    elif [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ]; then
+      pass "al día con GitHub ($(git rev-parse --short HEAD))"
+    else
+      fail "no coincide con GitHub: haz git pull"
+    fi
   else
     aviso "no se pudo consultar GitHub (¿sin conexión?)"
   fi
