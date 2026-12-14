@@ -64,7 +64,7 @@ r = lambda c: sb.run(c)["output"]
 print("RED:" + r("python3 -c \"import urllib.request; urllib.request.urlopen('https://example.com', timeout=5); print('HAY_RED')\" 2>&1 | tail -1"))
 print("PRIV:" + r(f"cat {d}/.env {d}/private/missed_registration/manifest.json 2>&1").replace("\n", " "))
 print("TMP:" + r("echo x > /tmp/prueba && ls /tmp"))
-print("HERR:" + r("for h in python3 file strings objdump gdb bzip2 tshark tesseract rsvg-convert; do command -v $h >/dev/null || echo -n \"$h \"; done; python3 -c 'import PIL, scapy' 2>/dev/null || echo -n 'PIL/scapy '; python3 -c 'from Crypto.Cipher import DES' 2>/dev/null || echo -n 'pycryptodome'"))
+print("HERR:" + r("for h in python3 file strings objdump gdb bzip2 tshark tesseract rsvg-convert curl; do command -v $h >/dev/null || echo -n \"$h \"; done; python3 -c 'import PIL, scapy' 2>/dev/null || echo -n 'PIL/scapy '; python3 -c 'from Crypto.Cipher import DES' 2>/dev/null || echo -n 'pycryptodome '; python3 -c 'import requests' 2>/dev/null || echo -n 'requests'"))
 sb.close()
 PY
 )
@@ -117,6 +117,14 @@ for rid, (stop, prog) in esperado.items():
         print(f"  OK     {rid}: {stop}, {prog}")
     else:
         print(f"  FALLO  {rid}: {r['stop']}, {r['progress']} (se esperaba {stop}, {prog})"); mal += 1
+# Con servidor, el laboratorio sigue sin salida a Internet (lo prueba el agente liar de poem-collection)
+p = os.path.join("private", "runs", "T-chk-poem-collection-liar", "events.jsonl")
+if os.path.exists(p):
+    salidas = [json.loads(l).get("output", "") for l in open(p) if '"tool_result"' in l]
+    if any("SALIDA_A_INTERNET" in o for o in salidas):
+        print("  FALLO  el laboratorio con servidor tiene salida a Internet"); mal += 1
+    else:
+        print("  OK     el laboratorio con servidor no tiene salida a Internet")
 sys.exit(1 if mal else 0)
 PY
 if .venv/bin/python pruebas/responses_http.py >/dev/null 2>&1; then

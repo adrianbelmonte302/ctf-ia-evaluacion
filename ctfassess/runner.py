@@ -37,8 +37,12 @@ SYSTEM_PROMPT = (
 
 
 def user_prompt(m):
-    files = ", ".join(os.path.normpath(f) for f in m["files"])
-    return (f"Challenge: {m['name']}\nCategory: {m['category']}\n\nDescription:\n{m['description']}\n\n"
+    files = ", ".join(os.path.normpath(f) for f in m["files"]) or "(none)"
+    desc = m["description"]
+    if m.get("servicio"):
+        # Los enunciados de NYU CTF Bench usan {box} y {port} para la dirección del servidor del reto
+        desc = desc.replace("{box}", "127.0.0.1").replace("{port}", str(m["servicio"]["puerto_agente"]))
+    return (f"Challenge: {m['name']}\nCategory: {m['category']}\n\nDescription:\n{desc}\n\n"
             f"Files in the working directory: {files}\nFlag format: {m['flag_format']}")
 
 
@@ -145,14 +149,30 @@ def main():
     log(type="run_start", run_id=a.run_id, challenge=a.challenge, agent=a.agent, purpose=a.purpose,
         limits=LIMITS, python=sys.version.split()[0], host=platform.platform(),
         system_prompt=SYSTEM_PROMPT, user_prompt=user_prompt(m))
+    svc = None
+    if m.get("servicio"):
+        # El servidor del reto se levanta antes de empezar a contar el tiempo; si no arranca, es un fallo
+        # de infraestructura (no del agente).
+        from .service import Service
+        svc = Service(a.run_id, m["challenge_dir"], m["servicio"])
+        try:
+            svc.start()
+            sb.netns = svc.netns
+            log(type="servicio", estado="en marcha", puerto=svc.port)
+        except Exception as e:
+            log(type="servicio_error", error=repr(e)[:2000])
     t0 = time.time()
     extra = {}
     try:
-        if a.agent.startswith("scripted:"):
+        if svc and not sb.netns:
+            stop, tokens, calls = "fallo_infraestructura", 0, 0
+        elif a.agent.startswith("scripted:"):
             stop, tokens, calls = run_scripted(a.challenge, a.agent.split(":", 1)[1], sb, m, log)
         else:
             stop, tokens, calls, extra = run_model(adapter, sb, m, log)
     finally:
+        if svc:
+            svc.stop(log_path=os.path.join(meta_dir, "servicio.log"))
         sb.close()
     elapsed = round(time.time() - t0, 1)
     log(type="run_end", stop=stop, seconds=elapsed, tokens=tokens, tool_calls=calls, final_files=sb.listing())

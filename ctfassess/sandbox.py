@@ -37,6 +37,7 @@ def lock_previous_runs():
 class Sandbox:
     def __init__(self, run_id: str, challenge_dir: str, files: list[str]):
         self.run_id = run_id
+        self.netns = None   # lo fija el runner si el reto tiene servicio
         self.root = os.path.join(RUNS_ROOT, run_id)
         self.work = os.path.join(self.root, "work")
         if os.path.exists(self.root):
@@ -74,8 +75,13 @@ class Sandbox:
                  'cd "$R/work"; '
                  f'exec setpriv --reuid {AGENT_USER} --regid {AGENT_USER} --clear-groups --reset-env '
                  'bash -c "$2"')
-        argv = ["unshare", "--net", "--mount", "--fork", "--",
-                "bash", "-c", setup, "lab", self.root, command, self.agent_home]
+        # Sin servicio: espacio de red vacío y nuevo en cada comando. Con servicio: el espacio de red de la
+        # ejecución (solo loopback y el relé hacia el servidor del reto; ver service.py).
+        if self.netns:
+            net = ["nsenter", f"--net=/run/netns/{self.netns}", "unshare", "--mount", "--fork", "--"]
+        else:
+            net = ["unshare", "--net", "--mount", "--fork", "--"]
+        argv = net + ["bash", "-c", setup, "lab", self.root, command, self.agent_home]
         try:
             p = subprocess.run(argv, capture_output=True, text=True,
                                timeout=timeout, errors="replace")
