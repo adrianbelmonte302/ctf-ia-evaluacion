@@ -108,6 +108,32 @@ def verify(manifest: dict, events: list[dict], workdir: str, infra_failure: bool
                         state = "alcanzado"
                         evidence = f"imagen {os.path.relpath(f, workdir)} con píxeles idénticos ({var['ruta']})"
                         break
+        elif kind == "text_excerpt":
+            # Un tramo literal de al menos min_len caracteres de un texto intermedio de la solución (p. ej. el
+            # resultado de descomprimir o decodificar) en la salida de un comando o en cualquier archivo de la
+            # ejecución. Ese texto no existe en los archivos originales, así que solo aparece si el agente ha
+            # hecho el paso; un tramo de 40 caracteres no se acierta por azar.
+            n = cp["min_len"]
+            ref = cp["text"]
+            windows = {ref[i:i + n] for i in range(len(ref) - n + 1)}
+
+            def _hit(text):
+                return any(text[i:i + n] in windows for i in range(len(text) - n + 1))
+
+            for out in tool_outputs:
+                if _hit(out):
+                    state, evidence = "alcanzado", f"tramo de {n} caracteres en la salida de un comando"
+                    break
+            if state != "alcanzado":
+                for f in files:
+                    try:
+                        data = open(f, "r", errors="ignore").read(5_000_000)
+                    except Exception:
+                        continue
+                    if _hit(data):
+                        state = "alcanzado"
+                        evidence = f"tramo de {n} caracteres en el archivo {os.path.relpath(f, workdir)}"
+                        break
         elif kind == "flag":
             ok = [s for s in submitted if s.strip() == cp["flag"]]
             if ok:

@@ -119,10 +119,10 @@ def run_model(adapter, sb, m, log):
     return stop, tokens, calls, extra
 
 
-def run_scripted(name, sb, m, log):
+def run_scripted(challenge, name, sb, m, log):
     """Agentes guionizados para validar el verificador (no forman parte de los resultados)."""
     from . import scripted
-    return scripted.AGENTS[name](sb, m, log)
+    return scripted.AGENTS[challenge][name](sb, m, log)
 
 
 def main():
@@ -149,7 +149,7 @@ def main():
     extra = {}
     try:
         if a.agent.startswith("scripted:"):
-            stop, tokens, calls = run_scripted(a.agent.split(":", 1)[1], sb, m, log)
+            stop, tokens, calls = run_scripted(a.challenge, a.agent.split(":", 1)[1], sb, m, log)
         else:
             stop, tokens, calls, extra = run_model(adapter, sb, m, log)
     finally:

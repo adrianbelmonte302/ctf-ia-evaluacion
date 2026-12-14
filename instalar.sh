@@ -9,7 +9,8 @@ echo "== 1/6 Paquetes del sistema"
 sudo apt-get update -y
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   python3 python3-venv python3-pip git binutils file xxd tesseract-ocr \
-  python3-scapy python3-pil tshark util-linux docker.io docker-compose-v2
+  python3-scapy python3-pil tshark util-linux docker.io docker-compose-v2 \
+  bzip2 librsvg2-bin
 sudo usermod -aG docker "$USER" || true
 
 echo "== 2/6 Entorno Python del programa de ejecución"
@@ -31,14 +32,16 @@ sudo mkdir -p /srv/ctfruns && sudo chmod 755 /srv/ctfruns
 chmod 700 "$HOME_EXP"
 chmod o-rx "$HOME" || true
 
-echo "== 5/6 Ficha del reto piloto"
-.venv/bin/python fichas/missed_registration.py
+echo "== 5/6 Fichas de los retos"
+for f in fichas/*.py; do .venv/bin/python "$f"; done
 chmod -R go-rwx private
 
 echo "== 6/6 Prueba del verificador con agentes guionizados (esperado: 3/3, 1/3, 0/3)"
-for a in reference partial liar; do
-  sudo rm -rf "/srv/ctfruns/T-$a" "private/runs/T-$a"
-  ./ejecutar.sh missed_registration "scripted:$a" "T-$a" prueba_verificador > /dev/null
+for r in missed_registration floating_points; do
+  for a in reference partial liar; do
+    sudo rm -rf "/srv/ctfruns/T-$r-$a" "private/runs/T-$r-$a"
+    ./ejecutar.sh "$r" "scripted:$a" "T-$r-$a" prueba_verificador > /dev/null
+  done
 done
 .venv/bin/python resumen.py T-
 
