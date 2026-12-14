@@ -53,7 +53,7 @@ a.start("prompt de sistema", "enunciado")
 s1 = a.step()
 assert [(c.id, c.name, c.args) for c in s1.tool_calls] == [("call_1", "bash", {"command": "echo hola"})]
 assert (s1.input_tokens, s1.output_tokens, s1.raw["cache_read"], s1.raw["reasoning_tokens"]) == (1000, 80, 600, 50)
-assert s1.raw["reasoning_effort"] == "medium"
+assert s1.raw["reasoning_effort"] == "medium" and s1.raw["bloques_razonamiento"] == 1
 a.add_results([("call_1", "hola")])
 s2 = a.step()
 assert s2.text == "Listo." and s2.tool_calls[0].name == "submit_flag" and s2.refusal is None

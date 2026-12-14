@@ -123,7 +123,10 @@ class AnthropicAdapter:
         total_in = u.input_tokens + c_write + c_read
         return Step(text, calls, total_in, u.output_tokens, r.stop_reason, round(time.time() - t0, 2),
                     {"id": r.id, "model": r.model, "input_sin_cache": u.input_tokens,
-                     "cache_write": c_write, "cache_read": c_read}, refusal)
+                     "cache_write": c_write, "cache_read": c_read,
+                     # La API no separa los tokens de razonamiento: se registra si hubo bloques de razonamiento
+                     "bloques_razonamiento": sum(b.type in ("thinking", "redacted_thinking") for b in r.content)},
+                    refusal)
 
     def _with_cache_mark(self):
         """Copia del historial con la marca de caché solo en el último bloque del último mensaje."""
@@ -278,6 +281,7 @@ class OpenAIAdapter:
         return Step(text, calls, u.input_tokens, u.output_tokens, stop_reason, round(time.time() - t0, 2),
                     {"id": r.id, "model": r.model, "cache_read": cached, "reasoning_tokens": reasoning,
                      "status": status, "incomplete_reason": reason,
+                     "bloques_razonamiento": sum(_get(it, "type") == "reasoning" for it in output),
                      "reasoning_effort": _get(_get(r, "reasoning"), "effort")}, refusal)
 
     def add_results(self, results):
