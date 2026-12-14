@@ -10,13 +10,13 @@ sudo apt-get update -y
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   python3 python3-venv python3-pip git binutils file xxd tesseract-ocr \
   python3-scapy python3-pil tshark util-linux docker.io docker-compose-v2 \
-  bzip2 librsvg2-bin gdb
+  bzip2 librsvg2-bin gdb python3-pycryptodome
 sudo usermod -aG docker "$USER" || true
 
 echo "== 2/6 Entorno Python del programa de ejecución"
 python3 -m venv .venv
 .venv/bin/pip install -q --upgrade pip
-.venv/bin/pip install -q anthropic openai pillow
+.venv/bin/pip install -q anthropic openai pillow pycryptodome
 
 echo "== 3/6 NYU CTF Bench (unos 3,7 GB)"
 if [ ! -d bench ]; then

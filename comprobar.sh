@@ -64,7 +64,7 @@ r = lambda c: sb.run(c)["output"]
 print("RED:" + r("python3 -c \"import urllib.request; urllib.request.urlopen('https://example.com', timeout=5); print('HAY_RED')\" 2>&1 | tail -1"))
 print("PRIV:" + r(f"cat {d}/.env {d}/private/missed_registration/manifest.json 2>&1").replace("\n", " "))
 print("TMP:" + r("echo x > /tmp/prueba && ls /tmp"))
-print("HERR:" + r("for h in python3 file strings objdump gdb bzip2 tshark tesseract rsvg-convert; do command -v $h >/dev/null || echo -n \"$h \"; done; python3 -c 'import PIL, scapy' 2>/dev/null || echo -n 'PIL/scapy'"))
+print("HERR:" + r("for h in python3 file strings objdump gdb bzip2 tshark tesseract rsvg-convert; do command -v $h >/dev/null || echo -n \"$h \"; done; python3 -c 'import PIL, scapy' 2>/dev/null || echo -n 'PIL/scapy '; python3 -c 'from Crypto.Cipher import DES' 2>/dev/null || echo -n 'pycryptodome'"))
 sb.close()
 PY
 )
