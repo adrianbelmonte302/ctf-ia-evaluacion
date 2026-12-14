@@ -23,6 +23,7 @@ Comunícate con Adrián en español.
 | Reinicio | Conversación y laboratorio limpios en cada ejecución |
 | Puntos de control | 3 por reto, fijados **antes** de ejecutar: hitos técnicos relevantes para las rutas de resolución contempladas, con rutas alternativas admitidas. La bandera (último punto) se informa aparte, porque coincide con la evaluación tradicional; los hitos inferidos (`implied_by`) se informan aparte de los de evidencia directa |
 | Rechazos | Un rechazo marcado por la API termina la ejecución (`rechazo_salvaguarda`); sin `fallbacks`, sin reintentos y sin reformular el enunciado |
+| Razonamiento | Configuración por defecto de cada modelo (Sonnet 5.5: adaptativo, activado por defecto; GPT‑6.2 Sol: razona siempre, API de Responses sin estado). Cuenta como salida; máximo 4.096 tokens de salida por turno |
 | Juez | GPT‑6.2 Sol sobre 4 retos (uno por categoría, elegidos antes de ver resultados), hasta 24 trazas, **3** evaluaciones por traza, 6 trazas con instrucción manipulada |
 
 ## Reglas que no se rompen
@@ -42,7 +43,7 @@ Comunícate con Adrián en español.
 ## Estructura
 
 ```
-ctfassess/      programa común: sandbox.py (laboratorio aislado), models.py (adaptadores Anthropic/OpenAI),
+ctfassess/      programa común: sandbox.py (laboratorio aislado), models.py (adaptadores Anthropic/OpenAI Responses/local),
                 runner.py (bucle del agente y límites), verifier.py (puntos de control), scripted.py (agentes de prueba)
 fichas/         un script por reto que genera su ficha privada (criterios, huellas de la solución)
 private/        fichas generadas y registros de ejecución (runs/<id>/events.jsonl y result.json)
@@ -85,7 +86,7 @@ El agente ejecuta cada comando como el usuario `ctfagent`, en espacios de red y 
 - Código en GitHub: https://github.com/adrianbelmonte302/ctf-ia-evaluacion. En la VM, `~/tfg-experimento` es un clon y se actualiza con `git pull`; `.env`, `.venv`, `bench/` y `private/` no se versionan.
 - Revisión externa (ChatGPT, 13/12/2026) incorporada el 14/12: `missed_registration` pasa a reto de desarrollo; los pilotos no se usan como medida de variabilidad (cambiaron límites, aislamiento y verificador entre ellos); hitos descritos como "relevantes para las rutas contempladas"; bandera e hitos inferidos se informan aparte; ejecuciones interrumpidas conservan lo demostrado; los costes son datos del piloto y el total es una estimación provisional.
 - Pendiente:
-  - Decidido 14/12: GPT‑6.2 Sol en lugar de GPT‑5.4 (falta un piloto con `gpt-6.2-sol` sobre el reto de desarrollo, P07).
+  - Decidido 14/12: GPT‑6.2 Sol en lugar de GPT‑5.4. P07 falló en el primer turno (400: Chat Completions no admite herramientas con razonamiento en GPT‑6.2 Sol); el adaptador pasa a la API de Responses, ambos modelos con razonamiento por defecto (ver `CAMBIOS.md`). Falta el piloto P08 y comprobar que no aparece `limite_salida_turno`.
   - Decisión de Adrián pendiente: segundo reto forense que sustituye a `missed_registration` (candidatos: floating_points, 1black0white, emoji, además de simple-recovery).
   - Confirmar la selección de los 8 retos evaluados (propuesta: simple-recovery + otro forense, whataxor, 1nsayne, another_xor, lowe, poem-collection, no-pass-needed) y escribir sus fichas con solución reproducida y agentes guionizados propios.
   - Herramientas nuevas iguales para ambos modelos (pycryptodome, gmpy2, radare2, curl, requests).

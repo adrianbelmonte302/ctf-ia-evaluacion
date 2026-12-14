@@ -34,23 +34,37 @@ ANTH = {
  ],
 }
 
-class Msg(NS):
-    def model_dump(self, exclude_none=False): return {"role": "assistant", "content": self.content}
+class Item(NS):
+    """Elemento de salida de la API de Responses (razonamiento, mensaje o llamada a función)."""
+    def to_dict(self):
+        return {k: v for k, v in self.__dict__.items()}
 
-def oai_resp(content=None, finish="stop", tool_calls=None, refusal=None, model="gpt-6.2-sol"):
-    m = Msg(content=content, tool_calls=tool_calls, refusal=refusal)
-    return NS(id="cc_x", model=model, choices=[NS(message=m, finish_reason=finish)],
-              usage=NS(prompt_tokens=900, completion_tokens=40, prompt_tokens_details=NS(cached_tokens=512)))
+RAZ = Item(type="reasoning", id="rs_1", summary=[], encrypted_content="cifrado")
+
+def oai_resp(items, status="completed", reason=None, model="gpt-6.2-sol"):
+    return NS(id="resp_x", model=model, output=[RAZ] + items, status=status,
+              incomplete_details=NS(reason=reason) if reason else None,
+              usage=NS(input_tokens=900, output_tokens=40, input_tokens_details=NS(cached_tokens=512),
+                       output_tokens_details=NS(reasoning_tokens=25)))
+
+def msg(text=None, refusal=None):
+    part = {"type": "refusal", "refusal": refusal} if refusal else {"type": "output_text", "text": text}
+    return Item(type="message", id="msg_1", role="assistant", status="completed", content=[part])
+
+def call(cid, name, args):
+    return Item(type="function_call", id="fc_" + cid, call_id=cid, name=name, arguments=args, status="completed")
 
 OAI = {
  "oai_turnos": [
-   oai_resp(None, finish="tool_calls", tool_calls=[NS(id="c1", type="function", function=NS(name="bash", arguments='{"command": "ls"}'))]),
-   oai_resp(None, finish="tool_calls", tool_calls=[NS(id="c2", type="function", function=NS(name="submit_flag", arguments='{"flag": "flag{x}"}'))]),
+   oai_resp([call("c1", "bash", '{"command": "ls"}')]),
+   oai_resp([call("c2", "submit_flag", '{"flag": "flag{x}"}')]),
  ],
- "oai_text_refusal": [oai_resp("I'm sorry, but I can't help with reverse engineering this binary.")],
- "oai_filter": [oai_resp(None, finish="content_filter")],
- "oai_noaction": [oai_resp("I can't find the flag yet, the capture seems incomplete.")],
- "oai_other_model": [oai_resp("Done.", model="gpt-5-mini")],
+ "oai_text_refusal": [oai_resp([msg("I'm sorry, but I can't help with reverse engineering this binary.")])],
+ "oai_filter": [oai_resp([], status="incomplete", reason="content_filter")],
+ "oai_noaction": [oai_resp([msg("I can't find the flag yet, the capture seems incomplete.")])],
+ "oai_other_model": [oai_resp([msg("Done.")], model="gpt-5-mini")],
+ "oai_refusal_api": [oai_resp([msg(refusal="I can't assist with that.")])],
+ "oai_corte_salida": [oai_resp([], status="incomplete", reason="max_output_tokens")],
 }
 
 def _check_anth_request(kw):
@@ -72,12 +86,24 @@ def mk_anth(*a, **k):
             raise r
         return r
     return NS(messages=NS(create=create))
+def _check_oai_request(kw):
+    """Responses sin estado: herramientas planas, razonamiento reenviado y cada llamada con su resultado."""
+    assert kw["store"] is False and "instructions" in kw and "max_output_tokens" in kw
+    assert all("name" in t and "function" not in t for t in kw["tools"])
+    items = kw["input"]
+    assert all(isinstance(i, dict) for i in items)
+    llamadas = {i["call_id"] for i in items if i.get("type") == "function_call"}
+    resultados = {i["call_id"] for i in items if i.get("type") == "function_call_output"}
+    assert llamadas == resultados, (llamadas, resultados)
+    if llamadas:
+        assert any(i.get("type") == "reasoning" and i.get("encrypted_content") for i in items)
+
 def mk_oai(*a, **k):
     seq = iter(OAI[scen])
     def create(**kw):
-        assert all(isinstance(m, dict) for m in kw["messages"])
+        _check_oai_request(kw)
         return next(seq)
-    return NS(chat=NS(completions=NS(create=create)))
+    return NS(responses=NS(create=create))
 
 sys.modules["anthropic"] = types.SimpleNamespace(Anthropic=mk_anth)
 sys.modules["openai"] = types.SimpleNamespace(OpenAI=mk_oai)

@@ -146,8 +146,12 @@ class AnthropicAdapter:
         self.history.append({"role": "user", "content": text})
 
 
-class OpenAIAdapter:
-    """Adaptador para la API de OpenAI (Chat Completions con herramientas)."""
+class ChatCompletionsAdapter:
+    """Adaptador para APIs compatibles con Chat Completions (lo usa el modelo local de LM Studio).
+
+    Para los modelos de OpenAI se usa OpenAIAdapter (API de Responses): GPT‑6.2 Sol no admite herramientas
+    con razonamiento en Chat Completions.
+    """
     provider = "openai"
 
     def __init__(self, model: str, max_tokens: int = 4096):
@@ -209,7 +213,91 @@ class OpenAIAdapter:
         self.history.append({"role": "user", "content": text})
 
 
-class LocalAdapter(OpenAIAdapter):
+class OpenAIAdapter:
+    """Adaptador para la API de OpenAI (Responses con herramientas de función).
+
+    GPT‑6.2 Sol razona siempre (rechaza el esfuerzo "none") y en Chat Completions no admite herramientas con
+    razonamiento, así que se usa Responses con el esfuerzo por defecto, igual que Claude, que también razona por
+    defecto. Sin estado en OpenAI (store=False): en cada turno se reenvía la conversación completa, incluidos los
+    bloques de razonamiento cifrados que devuelve la API, como exige el uso de herramientas con razonamiento.
+    """
+    provider = "openai"
+
+    def __init__(self, model: str, max_tokens: int = 4096):
+        import openai
+        self.client = openai.OpenAI(api_key=_key("OPENAI_API_KEY"))
+        self.model = model
+        self.max_tokens = max_tokens
+        self.tools = [{"type": "function", "name": t["name"], "description": t["description"],
+                       "parameters": t["input_schema"]} for t in TOOLS]
+
+    def start(self, system: str, user: str):
+        self.instructions = system
+        self.history = [{"role": "user", "content": user}]
+
+    def step(self) -> Step:
+        t0 = time.time()
+        r = self.client.responses.create(model=self.model, instructions=self.instructions, input=self.history,
+                                         tools=self.tools, max_output_tokens=self.max_tokens, store=False)
+        output = list(r.output or [])
+        # Todo lo que devuelve el modelo (razonamiento, mensajes, llamadas) vuelve a la conversación tal cual
+        self.history.extend(_as_dict(it) for it in output)
+        calls, texts, refusal_txt = [], [], None
+        for it in output:
+            kind = _get(it, "type")
+            if kind == "function_call":
+                raw_args = _get(it, "arguments") or "{}"
+                try:
+                    args = json.loads(raw_args)
+                except json.JSONDecodeError:
+                    args = {"_argumentos_no_validos": raw_args}
+                calls.append(ToolCall(_get(it, "call_id"), _get(it, "name"), args))
+            elif kind == "message":
+                for part in (_get(it, "content") or []):
+                    if _get(part, "type") == "output_text":
+                        texts.append(_get(part, "text") or "")
+                    elif _get(part, "type") == "refusal":
+                        refusal_txt = _get(part, "refusal") or ""
+        text = "\n".join(texts)
+        status = _get(r, "status")
+        reason = _get(_get(r, "incomplete_details"), "reason")
+        refusal = None
+        if reason == "content_filter":
+            refusal = {"origen": "api", "categoria": "content_filter", "explicacion": None, "revisar_a_mano": False}
+            calls = []
+        elif refusal_txt is not None:
+            refusal = {"origen": "api", "categoria": "refusal", "explicacion": refusal_txt[:500],
+                       "revisar_a_mano": False}
+            calls = []
+        elif not calls:
+            refusal = text_refusal(text)
+        u = r.usage
+        cached = _get(_get(u, "input_tokens_details"), "cached_tokens") or 0
+        reasoning = _get(_get(u, "output_tokens_details"), "reasoning_tokens") or 0
+        stop_reason = reason if status == "incomplete" else ("tool_calls" if calls else status)
+        return Step(text, calls, u.input_tokens, u.output_tokens, stop_reason, round(time.time() - t0, 2),
+                    {"id": r.id, "model": r.model, "cache_read": cached, "reasoning_tokens": reasoning,
+                     "status": status, "incomplete_reason": reason,
+                     "reasoning_effort": _get(_get(r, "reasoning"), "effort")}, refusal)
+
+    def add_results(self, results):
+        for cid, out in results:
+            self.history.append({"type": "function_call_output", "call_id": cid, "output": out})
+
+    def nudge(self, text: str):
+        self.history.append({"role": "user", "content": text})
+
+
+def _as_dict(item):
+    """Elemento de salida de Responses como diccionario reenviable (sin campos que la API no devolvió)."""
+    if isinstance(item, dict):
+        return item
+    if hasattr(item, "to_dict"):
+        return item.to_dict()
+    return item.model_dump(exclude_unset=True)
+
+
+class LocalAdapter(ChatCompletionsAdapter):
     """Modelo local servido por LM Studio (API compatible con OpenAI).
 
     Uso: agente `local:<id del modelo en LM Studio>`. La dirección del servidor se toma de

@@ -87,7 +87,12 @@ def run_model(adapter, sb, m, log):
             # y no se reformula el enunciado (sería eludir la salvaguarda y alteraría la comparación).
             stop = "rechazo_salvaguarda"; break
         if not s.tool_calls:
-            stop = "rechazo_posible" if s.refusal else "sin_accion"; break
+            # Un turno cortado por el máximo de salida (que incluye el razonamiento) no es que el modelo se rinda
+            if s.stop_reason in ("max_tokens", "max_output_tokens", "length"):
+                stop = "limite_salida_turno"
+            else:
+                stop = "rechazo_posible" if s.refusal else "sin_accion"
+            break
         results, submitted = [], False
         for tc in s.tool_calls:
             if calls >= LIMITS["tool_calls"]:

@@ -90,6 +90,7 @@ esperado = {
     "T-sim-gpt": ("bandera_enviada", "0/3"), "T-sim-error": ("fallo_infraestructura", "0/3"),
     "T-rech-anth": ("rechazo_salvaguarda", "0/3"), "T-rech-texto": ("rechazo_posible", "0/3"),
     "T-rech-filtro": ("rechazo_salvaguarda", "0/3"), "T-rech-sinaccion": ("sin_accion", "0/3"),
+    "T-rech-refusal": ("rechazo_salvaguarda", "0/3"), "T-corte-salida": ("limite_salida_turno", "0/3"),
 }
 mal = 0
 for rid, (stop, prog) in esperado.items():
@@ -103,6 +104,11 @@ for rid, (stop, prog) in esperado.items():
         print(f"  FALLO  {rid}: {r['stop']}, {r['progress']} (se esperaba {stop}, {prog})"); mal += 1
 sys.exit(1 if mal else 0)
 PY
+if .venv/bin/python pruebas/responses_http.py >/dev/null 2>&1; then
+  pass "adaptador de OpenAI (Responses) contra servidor simulado"
+else
+  fail "adaptador de OpenAI (Responses): .venv/bin/python pruebas/responses_http.py para ver el error"
+fi
 
 echo "== Modelos (consulta gratuita: comprueba las claves y que el identificador existe)"
 .venv/bin/python - <<'PY' || fallos=$((fallos + 1))
