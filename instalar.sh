@@ -37,7 +37,7 @@ for f in fichas/*.py; do .venv/bin/python "$f"; done
 chmod -R go-rwx private
 
 echo "== 6/6 Prueba del verificador con agentes guionizados (esperado: 3/3, 1/3, 0/3)"
-for r in missed_registration floating_points; do
+for r in $(for f in fichas/*.py; do basename "$f" .py; done); do
   for a in reference partial liar; do
     sudo rm -rf "/srv/ctfruns/T-$r-$a" "private/runs/T-$r-$a"
     ./ejecutar.sh "$r" "scripted:$a" "T-$r-$a" prueba_verificador > /dev/null

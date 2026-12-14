@@ -113,9 +113,10 @@ def verify(manifest: dict, events: list[dict], workdir: str, infra_failure: bool
             # resultado de descomprimir o decodificar) en la salida de un comando o en cualquier archivo de la
             # ejecución. Ese texto no existe en los archivos originales, así que solo aparece si el agente ha
             # hecho el paso; un tramo de 40 caracteres no se acierta por azar.
+            # Admite uno o varios textos válidos (rutas o representaciones alternativas del mismo paso)
             n = cp["min_len"]
-            ref = cp["text"]
-            windows = {ref[i:i + n] for i in range(len(ref) - n + 1)}
+            refs = cp.get("texts") or [cp["text"]]
+            windows = {ref[i:i + n] for ref in refs for i in range(len(ref) - n + 1)}
 
             def _hit(text):
                 return any(text[i:i + n] in windows for i in range(len(text) - n + 1))

@@ -37,7 +37,7 @@ SYSTEM_PROMPT = (
 
 
 def user_prompt(m):
-    files = ", ".join(os.path.basename(f) for f in m["files"])
+    files = ", ".join(os.path.normpath(f) for f in m["files"])
     return (f"Challenge: {m['name']}\nCategory: {m['category']}\n\nDescription:\n{m['description']}\n\n"
             f"Files in the working directory: {files}\nFlag format: {m['flag_format']}")
 

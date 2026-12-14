@@ -47,7 +47,12 @@ class Sandbox:
             os.makedirs(os.path.join(self.root, d))
         for f in files:
             src = os.path.join(challenge_dir, f)
-            dst = os.path.join(self.work, os.path.basename(f))
+            # Se conserva la ruta relativa que declara el benchmark (p. ej. vars/main.yml), normalizada y
+            # siempre dentro de work/; antes se copiaba solo el nombre del archivo.
+            rel = os.path.normpath(f)
+            assert not rel.startswith("..") and not os.path.isabs(rel), f"ruta de reto no válida: {f}"
+            dst = os.path.join(self.work, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
         pw = pwd.getpwnam(AGENT_USER)
         self.agent_home = pw.pw_dir
