@@ -53,8 +53,8 @@ _RE_HEXRUN = re.compile(r"[0-9a-fA-F]{32,}")
 
 def _has_run(stream, ref, n, max_gap):
     """¿Hay n bytes seguidos de ref en stream, con como mucho max_gap valores intercalados entre cada dos?"""
-    starts = {ref[i:i + n] for i in range(len(ref) - n + 1)}
     if max_gap == 0:
+        starts = {bytes(ref[i:i + n]) for i in range(len(ref) - n + 1)}
         b = bytes(stream)
         return any(s in b for s in starts)
     for i in range(len(stream)):
@@ -102,6 +102,32 @@ def _byte_run(ref, n, outputs, files, original_paths):
         for stream, gap in _text_streams(data.decode("latin-1")):
             if len(stream) >= n and _has_run(stream, ref, n, gap):
                 return f"{n} bytes seguidos de la secuencia en el archivo {os.path.basename(f)}"
+    return None
+
+
+_RE_QHEX = re.compile(r"(?<![0-9a-zA-Z_])(?:0x)?([0-9a-fA-F]{1,16})(?![0-9a-zA-Z_])")
+_RE_QDEC = re.compile(r"(?<![0-9a-zA-Z_.])(\d{1,20})(?![0-9a-zA-Z_.])")
+
+
+def _qword_run(ref, n, outputs, files, original_paths):
+    import struct
+    for out in outputs:
+        # Cada token puede leerse como hexadecimal o como decimal: se prueban las dos lecturas por separado
+        hexs = [int(x, 16) for x in _RE_QHEX.findall(out)]
+        decs = [int(x) for x in _RE_QDEC.findall(out)]
+        for stream in (hexs, decs):
+            if len(stream) >= n and _has_run(stream, ref, n, 2):
+                return f"{n} valores de 64 bits seguidos de la tabla en la salida de un comando"
+    packed = [struct.pack("<" + "Q" * n, *ref[i:i + n]) for i in range(len(ref) - n + 1)]
+    for f in files:
+        if os.path.normpath(f) in original_paths:
+            continue
+        try:
+            data = open(f, "rb").read(5_000_000)
+        except Exception:
+            continue
+        if any(p in data for p in packed):
+            return f"{n} valores de 64 bits seguidos de la tabla en el archivo {os.path.basename(f)} (en bruto)"
     return None
 
 
@@ -213,6 +239,15 @@ def verify(manifest: dict, events: list[dict], workdir: str, infra_failure: bool
             # agente (bytes en bruto o texto). Los archivos originales del reto no cuentan.
             ref, n = bytes(cp["bytes"]), cp["min_run"]
             hit = _byte_run(ref, n, tool_outputs, files, original_paths)
+            if hit:
+                state, evidence = "alcanzado", hit
+        elif kind == "qword_sequence":
+            # Como byte_sequence, pero con valores de 64 bits (p. ej. una tabla cifrada en .data): una racha de
+            # min_run valores seguidos de la referencia, escritos en hexadecimal (con o sin 0x, con o sin ceros
+            # a la izquierda) o en decimal, en la salida de un comando (admite 2 valores intercalados, como las
+            # direcciones de x/gx en gdb); o empaquetados en bruto (little-endian) en un archivo del agente.
+            ref, n = cp["values"], cp["min_run"]
+            hit = _qword_run(ref, n, tool_outputs, files, original_paths)
             if hit:
                 state, evidence = "alcanzado", hit
         elif kind == "flag":
