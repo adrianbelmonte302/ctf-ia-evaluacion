@@ -10,13 +10,17 @@ sudo apt-get update -y
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   python3 python3-venv python3-pip git binutils file xxd tesseract-ocr \
   python3-scapy python3-pil tshark util-linux docker.io docker-compose-v2 \
-  bzip2 librsvg2-bin gdb python3-pycryptodome
+  bzip2 librsvg2-bin gdb
 sudo usermod -aG docker "$USER" || true
+
+# pycryptodome para el agente (Python del sistema) con el nombre de módulo habitual, Crypto: el paquete de
+# Ubuntu (python3-pycryptodome) lo instala como Cryptodome. Va a /usr/local, sin tocar los paquetes de apt.
+sudo python3 -m pip install -q --break-system-packages pycryptodome==3.20.0
 
 echo "== 2/6 Entorno Python del programa de ejecución"
 python3 -m venv .venv
 .venv/bin/pip install -q --upgrade pip
-.venv/bin/pip install -q anthropic openai pillow pycryptodome
+.venv/bin/pip install -q anthropic openai pillow pycryptodome==3.20.0
 
 echo "== 3/6 NYU CTF Bench (unos 3,7 GB)"
 if [ ! -d bench ]; then

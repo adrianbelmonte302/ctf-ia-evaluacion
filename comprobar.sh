@@ -74,7 +74,7 @@ echo "$sal" | grep "^PRIV:" | grep -qE "API_KEY=|\"flag\"|\"checkpoints\"" && fa
 echo "$sal" | grep -q "^TMP:prueba" && pass "/tmp propio de la ejecución" || fail "/tmp del laboratorio no está aislado"
 [ -e /tmp/prueba ] && fail "el /tmp del laboratorio se escribe en el /tmp real" || true
 falta=$(echo "$sal" | grep "^HERR:" | sed 's/^HERR://')
-[ -z "$falta" ] && pass "herramientas disponibles para el agente" || fail "faltan herramientas en el laboratorio: $falta(ejecuta instalar.sh)"
+[ -z "$falta" ] && pass "herramientas disponibles para el agente" || fail "faltan herramientas en el laboratorio: $falta (ejecuta instalar.sh)"
 sudo rm -rf /srv/ctfruns/T-chk-lab
 
 echo "== Verificador (agentes guionizados y respuestas simuladas, sin gasto)"
@@ -159,6 +159,7 @@ f="private/entorno/$(date +%Y%m%d-%H%M%S).txt"
   echo "bzip2: $(bzip2 --help 2>&1 | head -1)"
   echo "objdump: $(objdump --version 2>&1 | head -1)"
   echo "gdb: $(gdb --version 2>&1 | head -1)"
+  echo "pycryptodome (Python del sistema): $(python3 -c 'import Crypto; print(Crypto.__version__)' 2>&1 | tail -1)"
   echo "docker: $(docker --version 2>/dev/null)"
   echo "-- pip freeze"; .venv/bin/python -m pip freeze 2>/dev/null
   echo "-- fichas (sha256)"; sha256sum private/*/manifest.json 2>/dev/null
