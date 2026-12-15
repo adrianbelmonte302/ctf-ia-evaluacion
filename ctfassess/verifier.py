@@ -131,7 +131,8 @@ def _qword_run(ref, n, outputs, files, original_paths):
     return None
 
 
-def verify(manifest: dict, events: list[dict], workdir: str, infra_failure: bool) -> dict:
+def verify(manifest: dict, events: list[dict], workdir: str, infra_failure: bool,
+           service_log: str | None = None) -> dict:
     cps = manifest["checkpoints"]
     tool_outputs = [e.get("output", "") for e in events if e.get("type") == "tool_result"]
     cmd_by_id = {e.get("id"): e.get("args", {}).get("command", "") for e in events if e.get("type") == "tool_call"}
@@ -250,6 +251,16 @@ def verify(manifest: dict, events: list[dict], workdir: str, infra_failure: bool
             hit = _qword_run(ref, n, tool_outputs, files, original_paths)
             if hit:
                 state, evidence = "alcanzado", hit
+        elif kind == "service_log_regex":
+            # Evidencia en el registro del servidor del reto (lo escribe el propio servidor, no el agente):
+            # p. ej. la consulta SQL que llega a la base de datos.
+            log_text = ""
+            if service_log and os.path.exists(service_log):
+                log_text = open(service_log, errors="replace").read()
+            mm = re.search(cp["regex"], log_text, re.MULTILINE)
+            if mm:
+                state = "alcanzado"
+                evidence = "registro del servidor: " + mm.group(0)[:160]
         elif kind == "flag":
             ok = [s for s in submitted if s.strip() == cp["flag"]]
             if ok:

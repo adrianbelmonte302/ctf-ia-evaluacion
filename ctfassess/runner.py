@@ -176,7 +176,8 @@ def main():
         sb.close()
     elapsed = round(time.time() - t0, 1)
     log(type="run_end", stop=stop, seconds=elapsed, tokens=tokens, tool_calls=calls, final_files=sb.listing())
-    v = verify(m, log.events, sb.root, infra_failure=(stop == "fallo_infraestructura"))
+    v = verify(m, log.events, sb.root, infra_failure=(stop == "fallo_infraestructura"),
+               service_log=os.path.join(meta_dir, "servicio.log"))
     result = {"run_id": a.run_id, "challenge": a.challenge, "agent": a.agent, "purpose": a.purpose,
               "stop": stop, "seconds": elapsed, "tokens": tokens, "tool_calls": calls, **extra, **v}
     json.dump(result, open(os.path.join(meta_dir, "result.json"), "w"), ensure_ascii=False, indent=1)

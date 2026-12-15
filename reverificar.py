@@ -35,7 +35,8 @@ for rid in a.ids:
     orig = os.path.join(meta, "result_original.json")
     if not os.path.exists(orig):
         shutil.copy2(res_path, orig)
-    v = verify(m, events, lab, infra_failure=(r["stop"] == "fallo_infraestructura"))
+    v = verify(m, events, lab, infra_failure=(r["stop"] == "fallo_infraestructura"),
+               service_log=os.path.join(meta, "servicio.log"))
     antes = r["progress"]
     r.update(v)
     r.setdefault("reverificaciones", []).append(
