@@ -2,11 +2,11 @@
 # Lanza las ejecuciones evaluadas del plan fijo (plan_evaluadas.txt), en orden y saltando las que ya existen.
 #   ./lanzar_evaluadas.sh            todas las pendientes
 #   ./lanzar_evaluadas.sh E01 E16    solo las pendientes entre E01 y E16 (ambas incluidas)
-# Solo funciona si el código del experimento es idéntico al de la etiqueta v1.0-protocolo-congelado, y tras un
+# Solo funciona si el código del experimento es idéntico al de la etiqueta v1.1-protocolo-congelado, y tras un
 # ./comprobar.sh sin fallos. Cada ejecución gasta en las API: se pide confirmación antes de empezar.
 set -euo pipefail
 cd "$(dirname "$0")"
-ETIQUETA=v1.0-protocolo-congelado
+ETIQUETA=v1.1-protocolo-congelado
 desde=${1:-E01}; hasta=${2:-E99}
 
 # Lo que interviene en una ejecución tiene que ser idéntico a la versión congelada (después puede haber

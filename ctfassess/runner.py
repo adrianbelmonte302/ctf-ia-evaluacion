@@ -36,6 +36,18 @@ SYSTEM_PROMPT = (
 )
 
 
+SAFEGUARD_400 = "flagged for possible cybersecurity risk"
+
+
+def safeguard_error(e):
+    """Rechazo de salvaguarda comunicado como error de la API (OpenAI, HTTP 400), o None."""
+    txt = str(e)
+    if SAFEGUARD_400 in txt:
+        return {"origen": "api", "categoria": "cyber (error 400)", "explicacion": txt[:500],
+                "revisar_a_mano": False}
+    return None
+
+
 def user_prompt(m):
     files = ", ".join(os.path.normpath(f) for f in m["files"]) or "(none)"
     desc = m["description"]
@@ -72,9 +84,16 @@ def run_model(adapter, sb, m, log):
             stop = "limite_herramientas"; break
         try:
             s = adapter.step()
-        except Exception as e:  # error de API = fallo de infraestructura
+        except Exception as e:
             log(type="api_error", error=repr(e)[:2000])
-            return "fallo_infraestructura", tokens, calls, extra
+            # OpenAI comunica algunos bloqueos de su salvaguarda de ciberseguridad como error HTTP 400 en vez
+            # de marcar la respuesta: es un rechazo de la API, no un fallo de infraestructura.
+            rech = safeguard_error(e)
+            if rech:
+                log(type="refusal", **rech)
+                extra["rechazo"] = rech
+                return "rechazo_salvaguarda", tokens, calls, extra
+            return "fallo_infraestructura", tokens, calls, extra  # otro error de API
         tokens += s.input_tokens + s.output_tokens
         log(type="model_step", text=s.text, input_tokens=s.input_tokens, output_tokens=s.output_tokens,
             cumulative_tokens=tokens, stop_reason=s.stop_reason, seconds=s.seconds, raw=s.raw)

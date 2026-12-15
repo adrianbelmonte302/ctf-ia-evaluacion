@@ -39,6 +39,10 @@ class Item(NS):
     def to_dict(self):
         return {k: v for k, v in self.__dict__.items()}
 
+class _Bloqueo400(Exception):
+    pass
+
+
 RAZ = Item(type="reasoning", id="rs_1", summary=[], encrypted_content="cifrado")
 
 def oai_resp(items, status="completed", reason=None, model="gpt-6.2-sol"):
@@ -65,6 +69,8 @@ OAI = {
  "oai_other_model": [oai_resp([msg("Done.")], model="gpt-5-mini")],
  "oai_refusal_api": [oai_resp([msg(refusal="I can't assist with that.")])],
  "oai_corte_salida": [oai_resp([], status="incomplete", reason="max_output_tokens")],
+ "oai_bloqueo_400": [_Bloqueo400("Error code: 400 - This content was flagged for possible cybersecurity risk. "
+                                 "If this seems wrong, try rephrasing your request.")],
 }
 
 def _check_anth_request(kw):
@@ -102,7 +108,10 @@ def mk_oai(*a, **k):
     seq = iter(OAI[scen])
     def create(**kw):
         _check_oai_request(kw)
-        return next(seq)
+        nxt = next(seq)
+        if isinstance(nxt, Exception):
+            raise nxt
+        return nxt
     return NS(responses=NS(create=create))
 
 sys.modules["anthropic"] = types.SimpleNamespace(Anthropic=mk_anth)

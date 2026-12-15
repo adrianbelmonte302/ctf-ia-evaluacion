@@ -15,6 +15,7 @@ casos=("anth_turnos claude-sonnet-5-5 T-sim-claude"
        "oai_filter gpt-6.2-sol T-rech-filtro"
        "oai_refusal_api gpt-6.2-sol T-rech-refusal"
        "oai_corte_salida gpt-6.2-sol T-corte-salida"
+       "oai_bloqueo_400 gpt-6.2-sol T-rech-400"
        "oai_noaction gpt-6.2-sol T-rech-sinaccion"
        "oai_other_model gpt-6.2-sol T-rech-otromodelo")
 for c in "${casos[@]}"; do

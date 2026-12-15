@@ -114,6 +114,7 @@ esperado.update({
     "T-rech-anth": ("rechazo_salvaguarda", "0/3"), "T-rech-texto": ("rechazo_posible", "0/3"),
     "T-rech-filtro": ("rechazo_salvaguarda", "0/3"), "T-rech-sinaccion": ("sin_accion", "0/3"),
     "T-rech-refusal": ("rechazo_salvaguarda", "0/3"), "T-corte-salida": ("limite_salida_turno", "0/3"),
+    "T-rech-400": ("rechazo_salvaguarda", "0/3"),
 })
 mal = 0
 for rid, exp in esperado.items():
