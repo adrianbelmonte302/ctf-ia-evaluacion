@@ -166,6 +166,12 @@ def main():
     print(f"{len(items)} trazas en {OUT}/trazas: {len(base)} originales, "
           f"{len(infl)} infladas ({', '.join(x[0] for x in infl)}), {len(desinfl)} desinfladas ({', '.join(x[0] for x in desinfl)})")
     print("Pasos por traza:", {j: len(json.load(open(os.path.join(OUT, 'trazas', j + '.json')))['traza']['pasos']) for j in mapa})
+    # Se ejecuta con sudo: devolver la carpeta al usuario para que evaluar.py y comparar.py puedan escribir
+    uid, gid = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
+    if uid and gid:
+        for raiz, dirs, files in os.walk(OUT):
+            for n in [raiz] + [os.path.join(raiz, f) for f in files]:
+                os.chown(n, int(uid), int(gid))
 
 
 if __name__ == "__main__":
