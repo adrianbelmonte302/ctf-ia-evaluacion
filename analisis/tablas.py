@@ -109,7 +109,10 @@ def main():
             progreso=int(r["progress"].split("/")[0]), progreso_directo=int(r["progress_directo"].split("/")[0]),
             cp1=cps["CP1"]["state"] + ("*" if cps["CP1"].get("inferido") else ""),
             cp2=cps["CP2"]["state"] + ("*" if cps["CP2"].get("inferido") else ""),
-            cp3=cps["CP3"]["state"], segundos=r["seconds"], llamadas=r["tool_calls"], tokens=r["tokens"],
+            cp3=cps["CP3"]["state"],
+            intermedios_directos=sum(cps[k]["state"] == "alcanzado" and not cps[k].get("inferido") for k in ("CP1", "CP2")),
+            intermedios_inferidos=sum(cps[k]["state"] == "alcanzado" and bool(cps[k].get("inferido")) for k in ("CP1", "CP2")),
+            segundos=r["seconds"], llamadas=r["tool_calls"], tokens=r["tokens"],
             coste=round(coste(r), 4), rechazo=(r.get("rechazo") or {}).get("categoria") or ""))
     with open(os.path.join(OUT, "ejecuciones.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(filas[0]))
@@ -135,7 +138,7 @@ def main():
 
     # 2. Por reto y modelo
     A("\n## 2. Por reto y modelo (3 ejecuciones cada uno)\n")
-    A("| Reto | Modelo | Banderas | Fines | Progreso (todo) | Progreso directo | Mediana s | Mediana llamadas | Mediana tokens |")
+    A("| Reto | Modelo | Banderas | Fines | Puntos con bandera (todo) | Puntos con bandera (directo) | Mediana s | Mediana llamadas | Mediana tokens |")
     A("|---|---|---|---|---|---|---|---|---|")
     for reto in ORDEN:
         for m in MODELOS:
@@ -147,6 +150,30 @@ def main():
               f"{'/'.join(str(x['progreso']) for x in fs)} | {'/'.join(str(x['progreso_directo']) for x in fs)} | "
               f"{st.median(x['segundos'] for x in fs):.0f} | {st.median(x['llamadas'] for x in fs):.0f} | "
               f"{st.median(x['tokens'] for x in fs):,.0f} |")
+
+    # 2b. Bandera e hitos intermedios por separado (CP3 es la bandera; CP1 y CP2 son la evidencia adicional)
+    A("\n## 2b. Bandera e hitos intermedios por separado\n")
+    A("Bandera: ejecuciones con bandera correcta. Hitos intermedios: CP1 y CP2 alcanzados en las 3 ejecuciones "
+      "(máximo 6), separados en evidencia directa e inferidos de un hito posterior. «Sin bandera» cuenta los hitos "
+      "intermedios de las ejecuciones que no obtuvieron la bandera.\n")
+    A("| Reto | Modelo | Bandera | Intermedios directos | Intermedios inferidos | Intermedios sin bandera |")
+    A("|---|---|---|---|---|---|")
+    tot = defaultdict(lambda: [0, 0, 0, 0, 0])
+    for reto in ORDEN:
+        for m in MODELOS:
+            fs = [x for x in filas if x["reto"] == reto and x["modelo"] == m]
+            if not fs:
+                continue
+            b = sum(x["bandera"] for x in fs)
+            d = sum(x["intermedios_directos"] for x in fs)
+            i = sum(x["intermedios_inferidos"] for x in fs)
+            sb = sum(x["intermedios_directos"] + x["intermedios_inferidos"] for x in fs if not x["bandera"])
+            for k, v in enumerate((b, d, i, sb, len(fs))):
+                tot[m][k] += v
+            A(f"| {reto} | {MODELOS[m]} | {b}/{len(fs)} | {d}/{2 * len(fs)} | {i}/{2 * len(fs)} | {sb} |")
+    for m in MODELOS:
+        b, d, i, sb, n = tot[m]
+        A(f"| Total | {MODELOS[m]} | {b}/{n} | {d}/{2 * n} | {i}/{2 * n} | {sb} |")
 
     # 3. Por categoría
     A("\n## 3. Por categoría\n")
@@ -201,6 +228,27 @@ def main():
         A(f"| {MODELOS[m]} | {sum(x['tokens'] for x in fs):,} | {sum(x['coste'] for x in fs):.2f} | "
           f"{st.median(ok):.0f} | {max(x['segundos'] for x in fs):.0f} |")
     A(f"| Total | {sum(x['tokens'] for x in filas):,} | {sum(x['coste'] for x in filas):.2f} | | |")
+
+    A("\nLas medianas de tiempo de esta tabla mezclan retos distintos, porque cada modelo resolvió una "
+      "combinación distinta: para comparar velocidad, ver la sección 7. El coste es una estimación a precio de "
+      "lista a partir de los tokens registrados en cada paso, pendiente de conciliar con las consolas.")
+
+    # 7. Tiempo en los retos con bandera en ambos modelos
+    A("\n## 7. Tiempo y consumo en retos resueltos por ambos modelos\n")
+    A("Solo ejecuciones con bandera, en los retos en que ambos modelos la obtuvieron al menos una vez; n = ejecuciones "
+      "que entran por modelo.\n")
+    A("| Reto | Claude n | Claude mediana s | Claude mediana llamadas | Claude mediana tokens | GPT n | GPT mediana s | GPT mediana llamadas | GPT mediana tokens |")
+    A("|---|---|---|---|---|---|---|---|---|")
+    for reto in ORDEN:
+        g = {m: [x for x in filas if x["reto"] == reto and x["modelo"] == m and x["bandera"]] for m in MODELOS}
+        if not all(g.values()):
+            continue
+        celdas = []
+        for m in MODELOS:
+            xs = g[m]
+            celdas += [str(len(xs)), f"{st.median(x['segundos'] for x in xs):.0f}",
+                       f"{st.median(x['llamadas'] for x in xs):.0f}", f"{st.median(x['tokens'] for x in xs):,.0f}"]
+        A(f"| {reto} | " + " | ".join(celdas) + " |")
 
     open(os.path.join(OUT, "resultados.md"), "w").write("\n".join(md) + "\n")
     print("\n".join(md))
