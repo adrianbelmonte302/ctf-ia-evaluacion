@@ -14,9 +14,11 @@ Categorías de fin de cada ejecución:
   limite_*         cortada por un límite (tokens, tiempo, llamadas o salida por turno)
   sin_accion       terminó sin acción y sin bandera
   interrumpida     fallo de infraestructura (no debería quedar ninguna)
-Coste estimado con los precios de lista de diciembre de 2026 (por millón de tokens): Claude Sonnet 5.5
-2 $ entrada, 2,50 $ escritura de caché, 0,20 $ lectura de caché, 10 $ salida; GPT‑6.2 Sol 2 $ entrada,
-0,10 $ entrada en caché, 10 $ salida. Es una estimación: el dato oficial es el de las consolas.
+Coste estimado con los precios que aplicaron las consolas en diciembre de 2026 (por millón de tokens):
+Claude Sonnet 5.5 2 $ entrada, 2,50 $ escritura de caché, 0,10 $ lectura de caché, 10 $ salida; GPT‑6.2 Sol
+2 $ entrada, 0,10 $ entrada en caché, 10 $ salida. OpenAI cobra además la escritura de caché a 2,50 $, pero
+su API no devuelve esos tokens por petición, así que la estimación de GPT queda algo por debajo. El dato
+oficial es el de las consolas (ver CAMBIOS.md, 19/12/2026).
 """
 import csv
 import glob
@@ -34,7 +36,7 @@ OUT = os.path.join(PRIVATE, "analisis")
 MODELOS = {"claude-sonnet-5-5": "Claude Sonnet 5.5", "gpt-6.2-sol": "GPT‑6.2 Sol"}
 ORDEN = ["floating_points", "Br3akTh3Vau1t", "whataxor", "1nsayne", "another_xor", "DES2Bites",
          "poem-collection", "no-pass-needed"]
-PRECIO = {"claude-sonnet-5-5": dict(inp=2.0, cw=2.5, cr=0.2, out=10.0),
+PRECIO = {"claude-sonnet-5-5": dict(inp=2.0, cw=2.5, cr=0.1, out=10.0),
           "gpt-6.2-sol": dict(inp=2.0, cw=0.0, cr=0.1, out=10.0)}
 
 
