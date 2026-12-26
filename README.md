@@ -16,7 +16,7 @@ El programa ejecuta un agente con herramientas, guiado por un modelo de lenguaje
 | Registro fechado de cambios del protocolo | `CAMBIOS.md` |
 | Plan y lanzador de las ejecuciones evaluadas | `plan_evaluadas.txt`, `lanzar_evaluadas.sh` |
 | Análisis de resultados y evaluación del juez | `analisis/`, `juez/` |
-| Manifiesto del entorno y comprobaciones | `REPRODUCIBILIDAD.md` |
+| Manifiesto del entorno y comprobaciones | `REPRODUCIBILIDAD.md`, `requirements-historico.txt` |
 
 **Estado: experimento cerrado (16/12/2026).** Se completaron 48 ejecuciones evaluadas (15/12) sobre ocho retos, dos modelos y tres repeticiones por combinación. El reto `missed_registration` y los pilotos previos sirvieron para el desarrollo y quedan fuera de la evaluación. El juez del OE5 realizó 90 valoraciones el 16/12 sobre 30 trazas (24 originales y 6 manipuladas). Los costes se conciliaron con las consolas el 19/12/2026.
 
@@ -24,7 +24,7 @@ Las banderas, archivos privados generados y trazas completas se guardan en `priv
 
 ## Protocolo congelado y reproducibilidad
 
-El manifiesto del entorno, con lo que está registrado, lo reconstruido y lo que falta por verificar, está en [REPRODUCIBILIDAD.md](REPRODUCIBILIDAD.md). También explica cómo comprobar el repositorio sin claves ni gasto.
+El manifiesto del entorno, con las versiones registradas el 15/12/2026, lo reconstruido y lo que no se pudo verificar, está en [REPRODUCIBILIDAD.md](REPRODUCIBILIDAD.md). También explica cómo comprobar el repositorio sin claves ni gasto.
 
 | Versión | Commit | Ejecuciones originales |
 | --- | --- | --- |
@@ -64,11 +64,11 @@ Los ocho retos y las versiones de los modelos corresponden a diciembre de 2026. 
 | Código original | Dos etiquetas y commits de la tabla anterior | Verificado públicamente |
 | Plan de ejecuciones | `plan_evaluadas.txt` (48 registros; blob Git `c9fbb13a730d34d868536010ac18257f863bf5a3` idéntico en ambas etiquetas) | Verificado públicamente |
 | Sistema y dependencias declaradas | Ubuntu 24.04; `instalar.sh` (idéntico en ambas etiquetas), incluye `pycryptodome==3.20.0` | Configuración declarada; no confundir con versiones instaladas |
-| Benchmark | Commit exacto registrado en `bench_commit.txt` de la VM original | Pendiente de contrastar con el registro privado; candidato reconstruido en `REPRODUCIBILIDAD.md` |
-| Entorno real | `private/entorno/20261215-193406.txt`: sistema, Python, paquetes (`pip freeze`), versiones de herramientas, Docker y huellas SHA-256 de las fichas | Registro fechado documentado en `CAMBIOS.md`; valores pendientes de recuperar (`REPRODUCIBILIDAD.md`, sección 3) |
+| Benchmark | Commit exacto registrado en `bench_commit.txt` de la VM original | `4c5744f55a31a58e03d6118c9dbb1c18e5bbdfa9`, verificado con el registro del 15/12/2026 |
+| Entorno real | `private/entorno/20261215-193406.txt`: sistema, Python, paquetes (`pip freeze`), versiones de herramientas, Docker y huellas SHA-256 de las fichas | Valores publicados en `REPRODUCIBILIDAD.md`; el archivo original se conserva en la VM |
 | Datos generados | Fichas privadas, resultados, trazas y registros del juez | Conservados en la VM; no se publican credenciales, banderas ni trazas completas |
 
-1. Consultar las dos etiquetas, `CAMBIOS.md` y el plan antes de reproducir. Usar una VM separada y limpia; comprobar el commit con `git rev-parse HEAD`. `instalar.sh` descarga la versión disponible del benchmark si no existe `bench/` y registra su commit; para reproducción histórica hay que recuperar y fijar el commit original y las versiones reales de dependencias antes de regenerar fichas. No usar una instalación nueva como evidencia de que se ha replicado ese entorno exacto.
+1. Consultar las dos etiquetas, `CAMBIOS.md` y el plan antes de reproducir. Usar una VM separada y limpia; comprobar el commit con `git rev-parse HEAD`. `instalar.sh` descarga la versión disponible del benchmark si no existe `bench/` y registra su commit; para reproducción histórica hay que fijar antes el commit original y las versiones de las dependencias, como se explica en `REPRODUCIBILIDAD.md`. No usar una instalación nueva como evidencia de que se ha replicado ese entorno exacto.
 2. Para una comprobación sin inferencias de modelos, usar las pruebas guionizadas del verificador (3/3, 1/3, 0/3) y las de rechazos simulados. `./pruebas/rechazos.sh` usa respuestas simuladas. El chequeo integral `./comprobar.sh` no consume tokens de generación, pero consulta metadatos de modelos con las claves del usuario, comprueba sincronización con la rama remota y regenera pruebas locales; está pensado para la rama de trabajo y una VM de comprobación, no para modificar el entorno original ni para validar un checkout histórico desanclado.
 3. No ejecutar el lanzador de las 48 pruebas ni el juez para una mera revisión documental. Si se reproduce el experimento voluntariamente en otra fecha, emplear identificadores nuevos, conservar el entorno original y declarar que los modelos y las salvaguardas de las API pueden haber cambiado. La igualdad de código y parámetros no garantiza repetir exactamente los resultados.
 
